@@ -1,783 +1,308 @@
-function openCity(tab) {
-  // Hide all elements with class="tabcontent" by default
-  var i, tabcontent, tablinks;
-  tabcontent = document.getElementsByClassName("tabcontent");
-
-  for (i = 0; i < tabcontent.length; i++) {
-    tabcontent[i].style.display = "none";
-  }
-
-  // Show the specific tab content
-  document.getElementById(tab).style.display = "block";
-
-//Update the recipies
-  if (tab === "Recipes") updateRecipeCards();
-}
-
-// Get the element with id="defaultOpen" and click on it
-document.getElementById("defaultOpen").click();
-
-
-const buttons = document.querySelectorAll(".tablink");
-
-for (let i = 0; i < buttons.length; i++) {
-  buttons[i].addEventListener("click", function() {
-
-    console.log("Clicked: ", buttons[i].innerText);
-
-    const currActive = document.querySelector(".tablink.active");
-
-      currActive.classList.remove("active");
-
-      currIcon = currActive.querySelector("img");
-      currIcon.src = currIcon.src.replace("-active.svg", "-inactive.svg")
-
-      buttons[i].classList.add("active");
-
-      newIcon = buttons[i].querySelector("img");
-      newIcon.src = newIcon.src.replace("-inactive.svg", "-active.svg")
-  });
-}
-const searchBar = document.getElementById("search_bar")
-
-searchBar.addEventListener("input", function() {
-    displayItems()
-})
-
-const defaultInventory = [
-  { name: "Milk", quantity: 2, location: "Fridge", expiration: "2026-10-29", owner: "Shared" },
-  { name: "Eggs", quantity: 12, location: "Fridge", expiration: "2026-11-02", owner: "Mine" },
-  { name: "Cheese", quantity: 1, location: "Fridge", expiration: "2026-11-10", owner: "Shared" },
-  { name: "Butter", quantity: 2, location: "Fridge", expiration: "2026-12-01", owner: "Shared" },
-  { name: "Heavy Cream", quantity: 1, location: "Fridge", expiration: "2026-11-06", owner: "Shared" },
-  { name: "Chicken", quantity: 1, location: "Fridge", expiration: "2026-11-07", owner: "Mine" },
-  { name: "Spinach", quantity: 1, location: "Fridge", expiration: "2026-11-05", owner: "Shared" },
-  { name: "Rice", quantity: 2, location: "Pantry", expiration: "2027-02-15", owner: "Shared" },
-  { name: "Pasta", quantity: 3, location: "Pantry", expiration: "2027-03-20", owner: "Mine" },
-  { name: "Garlic", quantity: 1, location: "Pantry", expiration: "2026-11-20", owner: "Shared" },
-  { name: "Tortillas", quantity: 1, location: "Pantry", expiration: "2026-11-15", owner: "Shared" },
-  { name: "Frozen Peas", quantity: 2, location: "Freezer", expiration: "2027-01-10", owner: "Shared" }
-];
-
-let inventory = loadSavedArray("kk_inventory", defaultInventory);
-
-function loadSavedArray(key, fallback) {
-  try {
-    const saved = localStorage.getItem(key);
-
-    if (saved !== null) {
-      const data = JSON.parse(saved);
-      if (Array.isArray(data)) return data;
-    }
-  } catch (error) {
-    console.warn("Could not load saved data:", error);
-  }
-
-  return JSON.parse(JSON.stringify(fallback));
-}
-
-function saveData() {
-  try {
-    localStorage.setItem("kk_inventory", JSON.stringify(inventory));
-    localStorage.setItem("kk_shopping", JSON.stringify(shoppingItems));
-    localStorage.setItem("kk_templates", JSON.stringify(shoppingTemplates));
-  } catch (error) {
-    console.warn("Could not save data:", error);
-  }
-}
-
-let currentLocation = "Fridge";
-
-let editingItem = null;
-
-function changeLocation(location) {
-
-  currentLocation = location;
-
-  hideForm();
-
-  document.getElementById("locationTitle").textContent =
-    location + " Items";
-
-  let storageButtons = document.querySelectorAll(
-    ".storage-buttons button"
-  );
-
-  for (let i = 0; i < storageButtons.length; i++) {
-    if (storageButtons[i].textContent === location) {
-      storageButtons[i].classList.add("active");
-    } else {
-      storageButtons[i].classList.remove("active");
-    }
-  }
-
-  displayItems();
-}
-
-function expirationText(item) {
-  if (!item.expiration) return { text: "No expiration date", status: "" };
-  let today = new Date();
-  today.setHours(0, 0, 0, 0);
-  let parts = item.expiration.split("-");
-  let days = Math.round((new Date(parts[0], parts[1] - 1, parts[2]) - today) / 86400000);
-
-  if (days < 0) return { text: "Expired " + item.expiration, status: "expired" };
-  if (days <= 3) return { text: "Expires in " + days + (days === 1 ? " day" : " days"), status: "expiring-soon" };
-  return { text: "Expires: " + item.expiration, status: "" };
-}
-
-function displayItems() {
-
-  let list = document.getElementById("inventoryList");
-  list.innerHTML = "";
-  let user_search = searchBar.value.toLowerCase()
-  let count = 0
-
- 
-  for (let i = 0; i < inventory.length; i++) {
-
-    let item = inventory[i];
-
-    if (item.location === currentLocation && item.name.toLowerCase().includes(user_search)) {
-      count++
-
-      let exp = expirationText(item);
-
-      let card = document.createElement("div");
-      card.className = "food-card " + exp.status;  
-
-      let info = document.createElement("div");
-      info.className = "food_info";
-      info.addEventListener("click", function() { showForm(item); });  
-
-      let nameRow = document.createElement("div");
-      nameRow.className = "food_name_row";
-
-      let name = document.createElement("h4");
-      name.textContent = item.name;
-
-      let owner = document.createElement("span");
-
-      owner.className = "tag " + item.owner.toLowerCase();
-
-      owner.textContent = item.owner;
-
-      let expiration = document.createElement("p"); 
-
-      expiration.textContent = exp.text;
-
-      if (exp.status === "expiring-soon") expiration.className = "exp-soon";
-
-      if (exp.status === "expired") expiration.className = "exp-expired";
-
-      let quantity = document.createElement("p");
-
-      quantity.className = "food_quantity";
-      quantity.textContent = item.quantity;   
-
-      nameRow.appendChild(name);
-      nameRow.appendChild(owner);
-
-      info.appendChild(nameRow);
-      info.appendChild(expiration);
-      card.appendChild(info);
-
-      let controls = document.createElement("div");
-      controls.className = "qty-controls";
-
-      let minus = document.createElement("button");
-      minus.textContent = "−";
-      minus.setAttribute("aria-label", "Use one " + item.name);
-      
-      minus.addEventListener("click", function() {
-        if (item.quantity <= 0) return;
-
-        if (item.quantity === 1) {
-          item.quantity = 0;
-          displayItems();
-          setTimeout(function() { showZeroPrompt(item); }, 400);
-          return;
-        }
-
-        item.quantity--;
-        saveData();
-        displayItems();
-      });
-
-      let plus = document.createElement("button");
-      plus.textContent = "+";
-      plus.setAttribute("aria-label", "Add one " + item.name);
-      plus.addEventListener("click", function() {
-        item.quantity++;
-        saveData();
-        displayItems();
-      });
-
-      controls.appendChild(minus);
-      controls.appendChild(quantity);
-      controls.appendChild(plus);
-
-      card.appendChild(controls);
-      list.appendChild(card);
-    }
-  }
-
-  if (count == 0) {
-    list.innerHTML = "<p class='empty-message'>No matching items found</p>"
-  }
-}
-
-// item running out logic
-let zeroItem = null;
-
-function showZeroPrompt(item) {
-  if (item.quantity !== 0) return;
-  zeroItem = item;
-  document.getElementById("zero_title").textContent = item.name + " ran out";
-  document.getElementById("zero_prompt").style.display = "flex";
-}
-
-function cancelZero() {
-  zeroItem.quantity = 1;
-  closeZeroPrompt();
-  displayItems();
-}
-
-function closeZeroPrompt() {
-  document.getElementById("zero_prompt").style.display = "none";
-  zeroItem = null;
-}
-
-function finishZero(addToList) {
-  if (addToList) {
-    addShoppingItem(zeroItem.name, 1, zeroItem.category || guessCategory(zeroItem.location), zeroItem.owner, "");
-  }
-
-  inventory.splice(inventory.indexOf(zeroItem), 1);
-  closeZeroPrompt();
-  saveData();
-  displayItems();
-}
-
-const addItem = document.getElementById("add_item");
-
-const tagSelect = document.getElementById("new_owner");
-const tagFields = document.getElementById("create_tag_fields");
-const tagInput = document.getElementById("custom_tag_name");
-let customTags = loadSavedArray("kk_custom_tags", []);
-
-function addTagOption(tag) {
-  if (Array.from(tagSelect.options).some(option => option.value.toLowerCase() === tag.toLowerCase())) return;
-  let option = document.createElement("option");
-  option.value = tag;
-  option.textContent = tag;
-  tagSelect.add(option, tagSelect.options.length - 1);
-}
-
-for (let tag of customTags) addTagOption(tag);
-for (let item of inventory) {
-  if (item.owner && item.owner !== "Mine" && item.owner !== "Shared") addTagOption(item.owner);
-}
-
-tagSelect.addEventListener("change", function() {
-  tagFields.style.display = tagSelect.value === "create_tag" ? "block" : "none";
-});
-
-function createTag() {
-  let tag = tagInput.value.trim();
-  if (!tag) return;
-  if (tag.toLowerCase() === "create_tag") return;
-  addTagOption(tag);
-  let option = Array.from(tagSelect.options).find(option => option.value.toLowerCase() === tag.toLowerCase());
-  tagSelect.value = option.value;
-  if (!customTags.some(saved => saved.toLowerCase() === tag.toLowerCase()) && tagSelect.value !== "Mine" && tagSelect.value !== "Shared") {
-    customTags.push(tag);
-    try { localStorage.setItem("kk_custom_tags", JSON.stringify(customTags)); }
-    catch (error) { console.warn("Could not save tags:", error); }
-  }
-  tagInput.value = "";
-  tagFields.style.display = "none";
-}
-
-
-
-function showForm(item) {
-  editingItem = item || null;
-
-  if (editingItem) {
-    document.getElementById("add_title").textContent = "Edit " + editingItem.name;
-    document.getElementById("new_name").value = editingItem.name;
-    document.getElementById("new_quantity").value = editingItem.quantity;
-    document.getElementById("new_expiration").value = editingItem.expiration;
-    addTagOption(editingItem.owner);
-    document.getElementById("new_owner").value = editingItem.owner;
-    document.getElementById("new_category").value =
-      editingItem.category || guessCategory(editingItem.location);
-    document.getElementById("add_submit").textContent = "Save";
-    document.getElementById("delete_item").style.display = "block";
-  } else {
-    addItem.reset();
-    document.getElementById("add_title").textContent =
-      "Add to " + currentLocation;
-    document.getElementById("add_submit").textContent = "Add";
-    document.getElementById("delete_item").style.display = "none";
-  }
-  document.getElementById("new_category").value = guessCategory(currentLocation);
-  tagFields.style.display = "none";
-  tagInput.value = "";
-  addItem.style.display = "block";
-  document.getElementById("form_backdrop").style.display = "block";
-}
-
-function hideForm() {
-  addItem.style.display = "none";
-  document.getElementById("form_backdrop").style.display = "none";
-  addItem.reset();
-  tagFields.style.display = "none";
-  tagInput.value = "";
-  editingItem = null;
-}
-
-addItem.addEventListener("submit", function(event) {
-  event.preventDefault();
-
-  let name = document.getElementById("new_name").value.trim();
-  if (name == "") return;
-
-  if (tagSelect.value === "create_tag") {
-    createTag();
-    if (tagSelect.value === "create_tag") return;
-  }
-
-  let details = {
-    name: name,
-    quantity: Number(document.getElementById("new_quantity").value),
-    location: currentLocation,
-    expiration: document.getElementById("new_expiration").value,
-    owner: document.getElementById("new_owner").value,
-    category: document.getElementById("new_category").value
-  };
-
-  if (editingItem) {
-    details.location = editingItem.location;
-    Object.assign(editingItem, details);  
-  } else {
-    inventory.push(details);
-  }
-
-  searchBar.value = "";
-  hideForm();
-  saveData();
-  displayItems();
-});
-
-function deleteEditingItem() {
-  inventory.splice(inventory.indexOf(editingItem), 1);
-  saveData();
-  hideForm();
-  displayItems();
-}
-changeLocation("Fridge");
-
-// -----------------------------------
-// SHOPPING TAB 
-// -----------------------------------
-
-const defaultShoppingItems = [
-  { name: "Apples", quantity: 6, category: "Produce", owner: "Mine", note: "Honeycrisp", checked: false },
-  { name: "Milk", quantity: 1, category: "Dairy & Eggs", owner: "Shared", note: "2%", checked: false },
-  { name: "Pasta", quantity: 2, category: "Pantry", owner: "Shared", note: "", checked: false }
-];
-
-let shoppingItems = loadSavedArray("kk_shopping", defaultShoppingItems);
-let shoppingTemplates = loadSavedArray("kk_templates", []);
-
-const categories = ["Produce", "Dairy & Eggs", "Meat", "Pantry", "Frozen", "Other"];
-
-const categoryToLocation = {
-  "Produce": "Fridge", "Dairy & Eggs": "Fridge", "Meat": "Fridge",
-  "Pantry": "Pantry", "Frozen": "Freezer", "Other": "Pantry"
-};
-
-function guessCategory(location) {
-  if (location === "Freezer") return "Frozen";
-  if (location === "Pantry") return "Pantry";
-  if (location === "Fridge") return "Dairy & Eggs";
-  return "Other";
-}
-
-const shoppingForm = document.getElementById("shoppingForm");
-const shoppingInput = document.getElementById("shoppingInput");
-const shoppingList = document.getElementById("shoppingList");
-const shoppingToggle = document.getElementById("shoppingToggle");
-
-function toggleShoppingForm(forceOpen) {
-  const open = typeof forceOpen === "boolean" ? forceOpen : shoppingForm.hidden;
-  shoppingForm.hidden = !open;
-  shoppingToggle.setAttribute("aria-expanded", String(open));
-  shoppingToggle.textContent = open ? "✕ Close" : "+ Add Item";
-  if (open) shoppingInput.focus();
-}
-
-function addShoppingItem(name, quantity, category, owner, note, location = categoryToLocation[category] || "Pantry") {
-  let existing = shoppingItems.find(item =>
-    item.name.toLowerCase() === name.toLowerCase() &&
-    !item.checked &&
-    (item.location || categoryToLocation[item.category] || "Pantry") === location
-  );
-  if (existing) {
-    existing.quantity += quantity;
-    existing.location = location;
-  } else {
-    shoppingItems.push({ name, quantity, category, owner, note, location, checked: false });
-  }
-  saveData();
-  displayShoppingItems();
-}
-
-function displayShoppingItems() {
-  shoppingList.innerHTML = "";
-
-  let left = shoppingItems.filter(item => !item.checked).length;
-  let checked = shoppingItems.length - left;
-  document.getElementById("shoppingSummary").textContent =
-    left + (left === 1 ? " item" : " items") + " to buy" + (checked ? " · " + checked + " checked" : "");
-
-  categories.forEach(category => {
-    let group = shoppingItems.filter(item => item.category === category);
-    if (group.length === 0) return;
-
-    const header = document.createElement("li");
-    header.className = "category-title";
-    header.textContent = category;
-    shoppingList.appendChild(header);
-
-    group.forEach(item => {
-      const index = shoppingItems.indexOf(item);
-      const listItem = document.createElement("li");
-      const checkbox = document.createElement("input");
-      const label = document.createElement("label");
-      const removeButton = document.createElement("button");
-
-      listItem.className = "shopping-item" + (item.checked ? " checked" : "");
-
-      checkbox.type = "checkbox";
-      checkbox.id = "shop_" + index;
-      checkbox.checked = item.checked;
-      checkbox.addEventListener("change", () => {
-        item.checked = checkbox.checked;
-        saveData();
-        displayShoppingItems();
-      });
-
-      label.textContent = item.name;
-      label.htmlFor = checkbox.id;
-
-      const text = document.createElement("div");
-      text.className = "item-text";
-      const details = document.createElement("div");
-      details.className = "item-details";
-      details.innerHTML = "<span class='tag " + item.owner.toLowerCase() + "'>" + item.owner + "</span>";
-      if (item.note) details.append(item.note);
-      details.append(" · " + (item.location || categoryToLocation[item.category] || "Pantry"));
-      text.append(label, details);
-
-      const qty = document.createElement("span");
-      qty.className = "item-qty";
-      qty.textContent = "×" + item.quantity;
-
-      removeButton.type = "button";
-      removeButton.className = "remove-button";
-      removeButton.textContent = "✕";
-      removeButton.setAttribute("aria-label", "Remove " + item.name);
-      removeButton.addEventListener("click", () => {
-        shoppingItems.splice(index, 1);
-        saveData();
-        displayShoppingItems();
-      });
-
-      listItem.append(checkbox, text, qty, removeButton);
-      shoppingList.appendChild(listItem);
-    });
-  });
-
-  if (shoppingItems.length === 0) {
-    shoppingList.innerHTML = "<p class='empty-message'>Your list is empty.</p>";
-  }
-
-  document.getElementById("putAwayButton").style.display = checked ? "block" : "none";
-}
-
-function putAwayItems() {
-  shoppingItems.filter(item => item.checked).forEach(item => {
-    let location = item.location || categoryToLocation[item.category] || "Pantry";
-    let match = inventory.find(i =>
-      i.name.toLowerCase() === item.name.toLowerCase() && i.location === location
-    );
-    if (match) {
-      match.quantity += item.quantity;
-    } else {
-      inventory.push({ name: item.name, quantity: item.quantity, location: location, expiration: "", owner: item.owner, category: item.category });
-    }
-  });
-  shoppingItems = shoppingItems.filter(item => !item.checked);
-  saveData();
-  displayShoppingItems();
-  displayItems();
-}
-
-shoppingForm.addEventListener("submit", event => {
-  event.preventDefault();
-
-  const item = shoppingInput.value.trim();
-  if (!item) return;
-  addShoppingItem(
-    item,
-    Math.max(1, Number(document.getElementById("shoppingQty").value) || 1),
-    document.getElementById("shoppingCategory").value,
-    document.getElementById("shoppingOwner").value,
-    document.getElementById("shoppingNote").value.trim(),
-    document.getElementById("shoppingLocation").value
-  );
-
-  shoppingInput.value = "";
-  document.getElementById("shoppingQty").value = 1;
-  document.getElementById("shoppingNote").value = "";
-  document.getElementById("shoppingLocation").value = "";
-});
-
-displayShoppingItems();
-
-const recipes = {
-  alfredo: {
-    title: "Alfredo Pasta", time: 30,
-    dietary: ["Vegetarian"],
-    ingredients: ["Pasta", "Butter", "Heavy Cream", "Parmesan", "Garlic", "Black Pepper"],
-    steps: ["Boil pasta until al dente.", "Melt butter and cook garlic for 1 minute.",
-            "Add cream and simmer 3–4 minutes.", "Stir in parmesan and toss with pasta."]
-  },
-  omelet: {
-    title: "Cheese Omelet", time: 15,
-    dietary: ["Vegetarian", "Gluten-Free"],
-    ingredients: ["Eggs", "Cheese", "Butter", "Milk", "Spinach"],
-    steps: ["Whisk eggs with milk.", "Melt butter in a pan.",
-            "Pour in eggs, add spinach and cheese.", "Fold and cook until set."]
-  },
-  tacos: {
-    title: "Chicken Tacos", time: 25,
-    dietary: [],
-    ingredients: ["Chicken", "Tortillas", "Onion", "Salsa", "Lime", "Cilantro", "Cheese"],
-    steps: ["Cook the chicken 6–7 minutes per side.", "Slice chicken and dice onion.",
-            "Warm the tortillas.", "Fill with chicken, salsa, cheese, cilantro and lime."]
-  }
-};
-
-function findInventoryItem(name) {
-  return inventory.find(item => item.name.toLowerCase() === name.toLowerCase() && item.quantity > 0);
-}
-
-function getMissingIngredients(key) {
-  return recipes[key].ingredients.filter(name => !findInventoryItem(name));
-}
-
-function updateRecipeCards() {
-  document.querySelectorAll("#recipeList .recipe-card").forEach(card => {
-    let key = card.getAttribute("onclick").match(/'(.+)'/)[1];
-    let total = recipes[key].ingredients.length;
-    let missing = getMissingIngredients(key);
-    let status = card.querySelector(".ready, .almost-ready");
-
-    if (missing.length === 0) {
-      status.className = "ready";
-      status.textContent = "✓ You have everything";
-    } else {
-      status.className = "almost-ready";
-      status.textContent = "You have " + (total - missing.length) + " of " + total + " ingredients";
-    }
-  });
-}
-
-function searchRecipes() {
-  const search = document.getElementById("recipeSearch")
-    .value.trim().toLowerCase();
-
-  const filter = document.getElementById("dietaryFilter").value;
-
-  let visible = 0;
-
-  document.querySelectorAll("#recipeList .recipe-card").forEach(card => {
-    const title = card.querySelector("h4").textContent;
-    const recipe = Object.values(recipes).find(r => r.title === title);
-
-    const matchesSearch = title.toLowerCase().includes(search);
-
-    const matchesDiet =
-      filter === "All" ||
-      (recipe && recipe.dietary.includes(filter));
-
-    if (matchesSearch && matchesDiet) {
-      card.style.display = "flex";
-      visible++;
-    } else {
-      card.style.display = "none";
-    }
-  });
-
-  document.getElementById("noRecipesMessage").style.display =
-    visible === 0 ? "block" : "none";
-}
-
-function showRecipe(key) {
-  let recipe = recipes[key];
-  let missing = getMissingIngredients(key);
-
-  let html = "<button class='back-button' onclick='hideRecipe()'>‹ Back to recipes</button>";
-  html += "<h2>" + recipe.title + "</h2>";
-  html += "<p class='recipe-meta'>" + recipe.time + " min • " +
-          (recipe.ingredients.length - missing.length) + " of " + recipe.ingredients.length + " ingredients in your kitchen</p>";
-
-  html += "<h3>Ingredients</h3><ul class='ingredient-list'>";
-  recipe.ingredients.forEach(name => {
-    let item = findInventoryItem(name);
-    if (item) {
-      html += "<li class='have-ingredient'>✓ " + name + "<small>In your " + item.location.toLowerCase() + "</small></li>";
-    } else {
-      html += "<li class='missing-ingredient'>✕ " + name + "<small>Not in your kitchen</small></li>";
-    }
-  });
-  html += "</ul>";
-
-  if (missing.length > 0) {
-    html += "<button class='shopping-button' id='addMissingButton' onclick=\"addMissingToList('" + key + "')\">" +
-            "Add " + missing.length + " missing to shopping list</button>";
-  }
-
-  html += "<h3>Steps</h3><ol class='recipe-steps'>";
-  recipe.steps.forEach(step => { html += "<li>" + step + "</li>"; });
-  html += "</ol>";
-
-  document.getElementById("recipeDetails").innerHTML = html;
-  document.getElementById("recipeList").style.display = "none";
-  document.getElementById("recipeDetails").style.display = "block";
-  document.getElementById("Recipes").scrollTop = 0;
-}
-
-function hideRecipe() {
-  document.getElementById("recipeDetails").style.display = "none";
-  document.getElementById("recipeList").style.display = "block";
-}
-
-function addMissingToList(key) {
-  getMissingIngredients(key).forEach(name => {
-    addShoppingItem(name, 1, "Other", "Shared", "For " + recipes[key].title);
-  });
-  let button = document.getElementById("addMissingButton");
-  button.outerHTML = "<div class='success-message'>✓ Added to your shopping list</div>";
-}
-
-updateRecipeCards();
-
-// SAVED SHOPPING LISTS
-
-function renderShoppingTemplates() {
-  const picker = document.getElementById("templateSelect");
-  picker.replaceChildren();
-
-  const option = document.createElement("option");
-  option.value = "";
-  option.textContent = "Choose a saved list";
-  picker.appendChild(option);
-
-  shoppingTemplates.forEach((template, index) => {
-    const option = document.createElement("option");
-    option.value = String(index);
-    option.textContent = template.name;
-    picker.appendChild(option);
-  });
-}
-
-function saveShoppingTemplate() {
-  const name = document.getElementById("templateName").value.trim();
-
-  if (!name) {
-    alert("Enter a name for your saved list.");
-    return;
-  }
-
-  if (shoppingItems.length === 0) {
-    alert("Add some groceries before saving a list.");
-    return;
-  }
-
-  const items = shoppingItems.map(item => ({
-    ...item,
-    checked: false
-  }));
-
-  const existing = shoppingTemplates.findIndex(
-    template => template.name.toLowerCase() === name.toLowerCase()
-  );
-
-  if (existing !== -1 &&
-      !confirm("Replace the saved list named " + name + "?")) {
-    return;
-  }
-
-  if (existing === -1) {
-    shoppingTemplates.push({ name, items });
-  } else {
-    shoppingTemplates[existing] = { name, items };
-  }
-
-  saveData();
-  renderShoppingTemplates();
-
-  document.getElementById("templateName").value = "";
-  alert("Shopping list saved!");
-}
-
-function loadShoppingTemplate() {
-  const selected = document.getElementById("templateSelect").value;
-
-  if (selected === "") {
-    alert("Choose a saved list first.");
-    return;
-  }
-
-  const template = shoppingTemplates[Number(selected)];
-
-  if (!template) return;
-
-  
-  shoppingItems = template.items.map(item => ({
-    ...item,
-    checked: false
-  }));
-
-  saveData();
-  displayShoppingItems();
-}
-
-function deleteShoppingTemplate() {
-  const selected = document.getElementById("templateSelect").value;
-
-  if (selected === "") {
-    alert("Choose a saved list first.");
-    return;
-  }
-
-  const index = Number(selected);
-  const template = shoppingTemplates[index];
-
-  if (!template ||
-      !confirm("Delete saved list " + template.name + "?")) {
-    return;
-  }
-
-  shoppingTemplates.splice(index, 1);
-
-  saveData();
-  renderShoppingTemplates();
-}
-
-renderShoppingTemplates();
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kitchen Kompanion</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+
+  <body>
+    <div class="device">
+      <!-- Kitchen Screen -->
+      <div id="Kitchen" class="tabcontent scroll">
+        <div class="sticky-top">
+          <h1 id="kitchen_header">Kitchen Kompanion</h1>
+
+          <div class="storage-buttons">
+            <button onclick="changeLocation('Fridge')">Fridge</button>
+            <button onclick="changeLocation('Pantry')">Pantry</button>
+            <button onclick="changeLocation('Freezer')">Freezer</button>
+          </div>
+
+          <input type="text" id="search_bar" placeholder="Search items" />
+        </div>
+
+        <div id="form_backdrop" onclick="hideForm()"></div>
+
+        <form id="add_item">
+          <h3 id="add_title">Add Item</h3>
+          <label for="new_name">Item name</label>
+          <input type="text" id="new_name" required />
+          <label for="new_category">Food type</label>
+          <select id="new_category">
+            <option>Produce</option>
+            <option>Dairy &amp; Eggs</option>
+            <option>Meat</option>
+            <option>Pantry</option>
+            <option>Frozen</option>
+            <option>Other</option>
+          </select>
+          <div class="form-row">
+            <div class="form-field quantity-field">
+              <label for="new_quantity">Quantity</label>
+              <input type="number" id="new_quantity" min="1" value="1" required />
+            </div>
+            <div class="form-field">
+              <label for="new_expiration">Expiration date</label>
+              <input type="date" id="new_expiration" />
+            </div>
+          </div>
+          <label for="new_owner">Tag</label>
+          <select id="new_owner">
+            <option>Mine</option>
+            <option>Shared</option>
+            <option value="create_tag">+ Create New Tag</option>
+          </select>
+          <div id="create_tag_fields" style="display: none;">
+            <input type="text" id="custom_tag_name" placeholder="New tag name" />
+            <button type="button" onclick="createTag()">Create Tag</button>
+          </div>
+          <button type="submit" id="add_submit">Add</button>
+          <button type="button" onclick="hideForm()">Cancel</button>
+
+          <button type="button" id="delete_item" onclick="deleteEditingItem()">
+            Remove item
+          </button>
+        </form>
+
+        <div id="zero_prompt">
+          <div class="zero_box">
+            <h3 id="zero_title">Item ran out</h3>
+            <p>Add it to your shopping list?</p>
+            <button type="button" class="primary" onclick="finishZero(true)">
+              Yes, add to shopping list
+            </button>
+            <button type="button" onclick="finishZero(false)">
+              No, just remove it
+            </button>
+            <button type="button" onclick="cancelZero()">Cancel</button>
+          </div>
+        </div>
+
+        <h3 id="locationTitle">Fridge Items</h3>
+
+        <div id="inventoryList"></div>
+
+        <button id="add_item_button" onclick="showForm()">+ Add Item</button>
+      </div>
+
+      <div id="Shopping" class="tabcontent scroll">
+        <div class="sticky-top">
+          <div class="shopping-header">
+            <div>
+              <h2>Shopping List</h2>
+              <p id="shoppingSummary">Plan your next grocery trip.</p>
+            </div>
+            <button
+              type="button"
+              id="shoppingToggle"
+              class="shopping-toggle"
+              aria-expanded="false"
+              aria-controls="shoppingForm"
+              onclick="toggleShoppingForm()"
+            >
+              + Add Item
+            </button>
+          </div>
+
+          <form id="shoppingForm" hidden>
+            <input
+              id="shoppingInput"
+              type="text"
+              placeholder="Add an item"
+              required
+            />
+            <input
+              id="shoppingQty"
+              type="number"
+              min="1"
+              value="1"
+              aria-label="Quantity"
+            />
+            <button type="submit">Add</button>
+            <div class="shopping-options">
+              <select id="shoppingCategory" aria-label="Store section">
+                <option>Produce</option>
+                <option>Dairy &amp; Eggs</option>
+                <option>Meat</option>
+                <option>Pantry</option>
+                <option>Frozen</option>
+                <option>Other</option>
+              </select>
+              <select id="shoppingLocation" aria-label="Kitchen storage location" required>
+                <option value="" selected disabled>Storage location</option>
+                <option value="Fridge">Fridge</option>
+                <option value="Pantry">Pantry</option>
+                <option value="Freezer">Freezer</option>
+              </select>
+              <select id="shoppingOwner" aria-label="Who it's for">
+                <option>Shared</option>
+                <option>Mine</option>
+              </select>
+              <input
+                id="shoppingNote"
+                type="text"
+                placeholder="Note (brand, size…)"
+              />
+            </div>
+          </form>
+        </div>
+
+        <details class="template-panel">
+          <summary>Saved Shopping Lists</summary>
+
+          <div class="template-row">
+            <input
+              id="templateName"
+              type="text"
+              placeholder="List name (e.g. Weekly groceries)"
+            />
+            <button type="button" onclick="saveShoppingTemplate()">
+              Save current list
+            </button>
+          </div>
+
+          <div class="template-row">
+            <select id="templateSelect"></select>
+
+            <button type="button" onclick="loadShoppingTemplate()">Load</button>
+
+            <button
+              type="button"
+              class="delete-template"
+              onclick="deleteShoppingTemplate()"
+            >
+              Delete
+            </button>
+          </div>
+        </details>
+
+        <ul id="shoppingList"></ul>
+
+        <button
+          id="putAwayButton"
+          class="shopping-button"
+          onclick="putAwayItems()"
+        >
+          Move checked items to kitchen
+        </button>
+      </div>
+
+      <div id="Recipes" class="tabcontent scroll">
+        <div id="recipeList">
+          <div class="sticky-top">
+            <h2>Recipes</h2>
+            <p>Find recipes using ingredients you already have.</p>
+
+            <input
+              type="text"
+              id="recipeSearch"
+              placeholder="Search recipes..."
+              onkeyup="searchRecipes()"
+            />
+            <label class="dietary-filter-label" for="dietaryFilter">
+              Dietary preference
+            </label>
+
+            <select id="dietaryFilter" onchange="searchRecipes()">
+              <option value="All">All recipes</option>
+              <option value="Vegetarian">Vegetarian</option>
+              <option value="Gluten-Free">Gluten-Free</option>
+            </select>
+          </div>
+
+          <h3>Recommended for You</h3>
+
+          <div
+            class="recipe-card"
+            onclick="showRecipe('alfredo')"
+            role="button"
+            tabindex="0"
+            onkeydown="
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                showRecipe('alfredo');
+              }
+            "
+          >
+            <div>
+              <h4>Alfredo Pasta</h4>
+              <p>30 min • 6 ingredients</p>
+              <span class="almost-ready"> You have 4 of 6 ingredients </span>
+              <span class="view-recipe">View Recipe →</span>
+            </div>
+          </div>
+
+          <div
+            class="recipe-card"
+            onclick="showRecipe('omelet')"
+            role="button"
+            tabindex="0"
+            onkeydown="
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                showRecipe('omelet');
+              }
+            "
+          >
+            <div>
+              <h4>Cheese Omelet</h4>
+              <p>15 min • 5 ingredients</p>
+              <span class="ready"> ✓ You have everything </span>
+              <span class="view-recipe">View Recipe →</span>
+            </div>
+          </div>
+
+          <div
+            class="recipe-card"
+            onclick="showRecipe('tacos')"
+            role="button"
+            tabindex="0"
+            onkeydown="
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                showRecipe('tacos');
+              }
+            "
+          >
+            <div>
+              <h4>Chicken Tacos</h4>
+              <p>25 min • 7 ingredients</p>
+              <span class="almost-ready"> You have 2 of 7 ingredients </span>
+              <span class="view-recipe">View Recipe →</span>
+            </div>
+          </div>
+
+          <p id="noRecipesMessage" class="empty-message" style="display: none">
+            No recipes match your filters.
+          </p>
+        </div>
+
+        <div id="recipeDetails" style="display: none"></div>
+      </div>
+
+      <div class="footer">
+        <button
+          class="tablink active"
+          onclick="openCity('Kitchen')"
+          id="defaultOpen"
+        >
+          <img src="icons/fridge-active.svg" class="tabicon" alt="" />
+          Kitchen
+        </button>
+
+        <button class="tablink" onclick="openCity('Shopping')">
+          <img src="icons/cart-inactive.svg" class="tabicon" alt="" />
+          Shopping
+        </button>
+
+        <button class="tablink" onclick="openCity('Recipes')">
+          <img src="icons/recipes-inactive.svg" class="tabicon" alt="" />
+          Recipes
+        </button>
+      </div>
+    </div>
+  </body>
+</html>

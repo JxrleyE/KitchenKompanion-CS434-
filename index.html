@@ -39,10 +39,17 @@
             <option>Frozen</option>
             <option>Other</option>
           </select>
-          <label for="new_quantity">Quantity</label>
-          <input type="number" id="new_quantity" min="1" value="1" required />
-          <label for="new_expiration">Expiration date</label>
-          <input type="date" id="new_expiration" />
+          <!-- CHANGED: Quantity + Expiration now share one row -->
+          <div class="form-row">
+            <div class="form-field quantity-field">
+              <label for="new_quantity">Quantity</label>
+              <input type="number" id="new_quantity" min="1" value="1" required />
+            </div>
+            <div class="form-field">
+              <label for="new_expiration">Expiration date</label>
+              <input type="date" id="new_expiration" />
+            </div>
+          </div>
           <label for="new_owner">Tag</label>
           <select id="new_owner">
             <option>Mine</option>
@@ -84,10 +91,25 @@
 
       <div id="Shopping" class="tabcontent scroll">
         <div class="sticky-top">
-          <h2>Shopping List</h2>
-          <p id="shoppingSummary">Plan your next grocery trip.</p>
+          <!-- CHANGED: header row with a toggle button; the form starts hidden -->
+          <div class="shopping-header">
+            <div>
+              <h2>Shopping List</h2>
+              <p id="shoppingSummary">Plan your next grocery trip.</p>
+            </div>
+            <button
+              type="button"
+              id="shoppingToggle"
+              class="shopping-toggle"
+              aria-expanded="false"
+              aria-controls="shoppingForm"
+              onclick="toggleShoppingForm()"
+            >
+              + Add Item
+            </button>
+          </div>
 
-          <form id="shoppingForm">
+          <form id="shoppingForm" hidden>
             <input
               id="shoppingInput"
               type="text"
@@ -235,6 +257,7 @@
             </div>
           </div>
 
+          <!-- CHANGED: the duplicate Chicken Tacos card was removed -->
           <div
             class="recipe-card"
             onclick="showRecipe('tacos')"
@@ -243,66 +266,3 @@
             onkeydown="
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                showRecipe('tacos');
-              }
-            "
-          >
-            <div>
-              <h4>Chicken Tacos</h4>
-              <p>25 min • 7 ingredients</p>
-              <span class="almost-ready"> You have 2 of 7 ingredients </span>
-              <span class="view-recipe">View Recipe →</span>
-            </div>
-          </div>
-
-          <div
-            class="recipe-card"
-            onclick="showRecipe('tacos')"
-            role="button"
-            tabindex="0"
-            onkeydown="
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                showRecipe('tacos');
-              }
-            "
-          >
-            <div>
-              <h4>Chicken Tacos</h4>
-              <p>25 min • 7 ingredients</p>
-              <span class="almost-ready"> You have 2 of 7 ingredients </span>
-              <span class="view-recipe">View Recipe →</span>
-            </div>
-          </div>
-
-          <p id="noRecipesMessage" class="empty-message" style="display: none">
-            No recipes match your filters.
-          </p>
-        </div>
-
-        <div id="recipeDetails" style="display: none"></div>
-      </div>
-
-      <div class="footer">
-        <button
-          class="tablink active"
-          onclick="openCity('Kitchen')"
-          id="defaultOpen"
-        >
-          <img src="icons/fridge-active.svg" class="tabicon" alt="" />
-          Kitchen
-        </button>
-
-        <button class="tablink" onclick="openCity('Shopping')">
-          <img src="icons/cart-inactive.svg" class="tabicon" alt="" />
-          Shopping
-        </button>
-
-        <button class="tablink" onclick="openCity('Recipes')">
-          <img src="icons/recipes-inactive.svg" class="tabicon" alt="" />
-          Recipes
-        </button>
-      </div>
-    </div>
-  </body>
-</html>

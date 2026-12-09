@@ -42,7 +42,18 @@
           <div class="form-row">
             <div class="form-field quantity-field">
               <label for="new_quantity">Quantity</label>
-              <input type="number" id="new_quantity" min="1" value="1" required />
+              <input type="number" id="new_quantity" min="0.01" step="any" value="1" required />
+            </div>
+            <div class="form-field unit-field">
+              <label for="new_unit">Unit</label>
+              <select id="new_unit">
+                <option>pcs</option>
+                <option>pkg</option>
+                <option>g</option>
+                <option>lb</option>
+                <option>ml</option>
+                <option>L</option>
+              </select>
             </div>
             <div class="form-field">
               <label for="new_expiration">Expiration date</label>
@@ -117,10 +128,19 @@
             <input
               id="shoppingQty"
               type="number"
-              min="1"
+              min="0.01"
+              step="any"
               value="1"
               aria-label="Quantity"
             />
+            <select id="shoppingUnit" aria-label="Unit">
+              <option>pcs</option>
+              <option>pkg</option>
+              <option>g</option>
+              <option>lb</option>
+              <option>ml</option>
+              <option>L</option>
+            </select>
             <button type="submit">Add</button>
             <div class="shopping-options">
               <select id="shoppingCategory" aria-label="Store section">

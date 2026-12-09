@@ -45,28 +45,54 @@ searchBar.addEventListener("input", function() {
 })
 
 const UNIT_STEP = { g: 50, ml: 50 };
+const COOKING_UNITS = ["cup", "tbsp", "tsp"];
+const SHORT_UNITS = ["pcs", "oz", "lb", "g", "ml", "L", "tbsp", "tsp"];
+
+const FOOD_UNITS = [
+  ["egg", "egg"], ["garlic", "clove"], ["milk", "carton"], ["cream", "carton"], ["juice", "carton"],
+  ["cheese", "oz"], ["parmesan", "oz"], ["butter", "stick"],
+  ["chicken", "lb"], ["beef", "lb"], ["pork", "lb"], ["fish", "lb"], ["apple", "lb"],
+  ["spinach", "bag"], ["lettuce", "bag"], ["peas", "bag"], ["rice", "bag"], ["chips", "bag"],
+  ["pasta", "box"], ["cereal", "box"], ["tortilla", "pack"], ["bread", "loaf"],
+  ["salsa", "jar"], ["pepper", "jar"], ["sauce", "jar"], ["beans", "can"], ["soup", "can"],
+  ["cilantro", "bunch"], ["parsley", "bunch"], ["oil", "bottle"], ["water", "bottle"]
+];
+
+function guessUnit(name) {
+  let lower = (name || "").toLowerCase();
+  let match = FOOD_UNITS.find(pair => lower.includes(pair[0]));
+  return match ? match[1] : "pcs";
+}
 
 function unitOf(item) {
-  return item.unit || "pcs";
+  return item.unit || guessUnit(item.name);
+}
+
+function unitLabel(amount, unit) {
+  if (amount === 1 || SHORT_UNITS.includes(unit)) return unit;
+  if (unit === "loaf") return "loaves";
+  if (unit === "box" || unit === "bunch") return unit + "es";
+  return unit + "s";
 }
 
 function formatQuantity(amount, unit) {
-  return Math.round(amount * 100) / 100 + " " + unit;
+  let rounded = Math.round(amount * 100) / 100;
+  return rounded + " " + unitLabel(rounded, unit);
 }
 
 const defaultInventory = [
-  { name: "Milk", quantity: 2, unit: "L", location: "Fridge", expiration: "2026-10-29", owner: "Shared" },
-  { name: "Eggs", quantity: 12, unit: "pcs", location: "Fridge", expiration: "2026-11-02", owner: "Mine" },
-  { name: "Cheese", quantity: 200, unit: "g", location: "Fridge", expiration: "2026-11-10", owner: "Shared" },
-  { name: "Butter", quantity: 250, unit: "g", location: "Fridge", expiration: "2026-12-01", owner: "Shared" },
-  { name: "Heavy Cream", quantity: 500, unit: "ml", location: "Fridge", expiration: "2026-11-06", owner: "Shared" },
+  { name: "Milk", quantity: 2, unit: "carton", location: "Fridge", expiration: "2026-10-29", owner: "Shared" },
+  { name: "Eggs", quantity: 12, unit: "egg", location: "Fridge", expiration: "2026-11-02", owner: "Mine" },
+  { name: "Cheese", quantity: 8, unit: "oz", location: "Fridge", expiration: "2026-11-10", owner: "Shared" },
+  { name: "Butter", quantity: 2, unit: "stick", location: "Fridge", expiration: "2026-12-01", owner: "Shared" },
+  { name: "Heavy Cream", quantity: 1, unit: "carton", location: "Fridge", expiration: "2026-11-06", owner: "Shared" },
   { name: "Chicken", quantity: 1, unit: "lb", location: "Fridge", expiration: "2026-11-07", owner: "Mine" },
-  { name: "Spinach", quantity: 200, unit: "g", location: "Fridge", expiration: "2026-11-05", owner: "Shared" },
-  { name: "Rice", quantity: 2, unit: "lb", location: "Pantry", expiration: "2027-02-15", owner: "Shared" },
-  { name: "Pasta", quantity: 2, unit: "lb", location: "Pantry", expiration: "2027-03-20", owner: "Mine" },
-  { name: "Garlic", quantity: 6, unit: "pcs", location: "Pantry", expiration: "2026-11-20", owner: "Shared" },
-  { name: "Tortillas", quantity: 10, unit: "pcs", location: "Pantry", expiration: "2026-11-15", owner: "Shared" },
-  { name: "Frozen Peas", quantity: 2, unit: "pkg", location: "Freezer", expiration: "2027-01-10", owner: "Shared" }
+  { name: "Spinach", quantity: 1, unit: "bag", location: "Fridge", expiration: "2026-11-05", owner: "Shared" },
+  { name: "Rice", quantity: 2, unit: "bag", location: "Pantry", expiration: "2027-02-15", owner: "Shared" },
+  { name: "Pasta", quantity: 3, unit: "box", location: "Pantry", expiration: "2027-03-20", owner: "Mine" },
+  { name: "Garlic", quantity: 6, unit: "clove", location: "Pantry", expiration: "2026-11-20", owner: "Shared" },
+  { name: "Tortillas", quantity: 1, unit: "pack", location: "Pantry", expiration: "2026-11-15", owner: "Shared" },
+  { name: "Frozen Peas", quantity: 2, unit: "bag", location: "Freezer", expiration: "2027-01-10", owner: "Shared" }
 ];
 
 let inventory = loadSavedArray("kk_inventory", defaultInventory);
@@ -315,8 +341,18 @@ function createTag() {
 
 
 
+const newNameInput = document.getElementById("new_name");
+const newUnitSelect = document.getElementById("new_unit");
+let unitChosen = false;
+
+newUnitSelect.addEventListener("change", function() { unitChosen = true; });
+newNameInput.addEventListener("input", function() {
+  if (!editingItem && !unitChosen) newUnitSelect.value = guessUnit(newNameInput.value);
+});
+
 function showForm(item) {
   editingItem = item || null;
+  unitChosen = false;
 
   if (editingItem) {
     document.getElementById("add_title").textContent = "Edit " + editingItem.name;
@@ -400,9 +436,9 @@ changeLocation("Fridge");
 // -----------------------------------
 
 const defaultShoppingItems = [
-  { name: "Apples", quantity: 6, unit: "pcs", category: "Produce", owner: "Mine", note: "Honeycrisp", checked: false },
-  { name: "Milk", quantity: 1, unit: "L", category: "Dairy & Eggs", owner: "Shared", note: "2%", checked: false },
-  { name: "Pasta", quantity: 1, unit: "lb", category: "Pantry", owner: "Shared", note: "", checked: false }
+  { name: "Apples", quantity: 2, unit: "lb", category: "Produce", owner: "Mine", note: "Honeycrisp", checked: false },
+  { name: "Milk", quantity: 1, unit: "carton", category: "Dairy & Eggs", owner: "Shared", note: "2%", checked: false },
+  { name: "Pasta", quantity: 2, unit: "box", category: "Pantry", owner: "Shared", note: "", checked: false }
 ];
 
 let shoppingItems = loadSavedArray("kk_shopping", defaultShoppingItems);
@@ -425,6 +461,13 @@ function guessCategory(location) {
 const shoppingForm = document.getElementById("shoppingForm");
 const shoppingInput = document.getElementById("shoppingInput");
 const shoppingList = document.getElementById("shoppingList");
+const shoppingUnit = document.getElementById("shoppingUnit");
+let shoppingUnitChosen = false;
+
+shoppingUnit.addEventListener("change", () => { shoppingUnitChosen = true; });
+shoppingInput.addEventListener("input", () => {
+  if (!shoppingUnitChosen) shoppingUnit.value = guessUnit(shoppingInput.value);
+});
 const shoppingToggle = document.getElementById("shoppingToggle");
 
 function toggleShoppingForm(forceOpen) {
@@ -560,7 +603,8 @@ shoppingForm.addEventListener("submit", event => {
 
   shoppingInput.value = "";
   document.getElementById("shoppingQty").value = 1;
-  document.getElementById("shoppingUnit").value = "pcs";
+  shoppingUnit.value = "pcs";
+  shoppingUnitChosen = false;
   document.getElementById("shoppingNote").value = "";
   document.getElementById("shoppingLocation").value = "";
 });
@@ -572,12 +616,12 @@ const recipes = {
     title: "Alfredo Pasta", time: 30,
     dietary: ["Vegetarian"],
     ingredients: [
-      { name: "Pasta", amount: 1, unit: "lb" },
-      { name: "Butter", amount: 60, unit: "g" },
-      { name: "Heavy Cream", amount: 250, unit: "ml" },
-      { name: "Parmesan", amount: 50, unit: "g" },
-      { name: "Garlic", amount: 2, unit: "pcs" },
-      { name: "Black Pepper", amount: 1, unit: "pkg" }
+      { name: "Pasta", amount: 1, unit: "box" },
+      { name: "Butter", amount: 1, unit: "stick" },
+      { name: "Heavy Cream", amount: 1, unit: "carton" },
+      { name: "Parmesan", amount: 2, unit: "oz" },
+      { name: "Garlic", amount: 2, unit: "clove" },
+      { name: "Black Pepper", amount: 1, unit: "tsp" }
     ],
     steps: ["Boil pasta until al dente.", "Melt butter and cook garlic for 1 minute.",
             "Add cream and simmer 3–4 minutes.", "Stir in parmesan and toss with pasta."]
@@ -586,11 +630,11 @@ const recipes = {
     title: "Cheese Omelet", time: 15,
     dietary: ["Vegetarian", "Gluten-Free"],
     ingredients: [
-      { name: "Eggs", amount: 3, unit: "pcs" },
-      { name: "Cheese", amount: 50, unit: "g" },
-      { name: "Butter", amount: 15, unit: "g" },
-      { name: "Milk", amount: 0.1, unit: "L" },
-      { name: "Spinach", amount: 30, unit: "g" }
+      { name: "Eggs", amount: 3, unit: "egg" },
+      { name: "Cheese", amount: 2, unit: "oz" },
+      { name: "Butter", amount: 1, unit: "tbsp" },
+      { name: "Milk", amount: 2, unit: "tbsp" },
+      { name: "Spinach", amount: 1, unit: "cup" }
     ],
     steps: ["Whisk eggs with milk.", "Melt butter in a pan.",
             "Pour in eggs, add spinach and cheese.", "Fold and cook until set."]
@@ -600,12 +644,12 @@ const recipes = {
     dietary: [],
     ingredients: [
       { name: "Chicken", amount: 1, unit: "lb" },
-      { name: "Tortillas", amount: 8, unit: "pcs" },
+      { name: "Tortillas", amount: 1, unit: "pack" },
       { name: "Onion", amount: 1, unit: "pcs" },
-      { name: "Salsa", amount: 1, unit: "pkg" },
+      { name: "Salsa", amount: 0.5, unit: "cup" },
       { name: "Lime", amount: 1, unit: "pcs" },
-      { name: "Cilantro", amount: 1, unit: "pkg" },
-      { name: "Cheese", amount: 100, unit: "g" }
+      { name: "Cilantro", amount: 1, unit: "bunch" },
+      { name: "Cheese", amount: 4, unit: "oz" }
     ],
     steps: ["Cook the chicken 6–7 minutes per side.", "Slice chicken and dice onion.",
             "Warm the tortillas.", "Fill with chicken, salsa, cheese, cilantro and lime."]
@@ -618,13 +662,16 @@ function findInventoryItem(name) {
 
 function amountToBuy(ingredient) {
   let item = findInventoryItem(ingredient.name);
-  if (!item) return ingredient.amount;
-  if (unitOf(item) !== ingredient.unit) return 0;
-  return Math.max(0, Math.round((ingredient.amount - item.quantity) * 100) / 100);
+  if (!item) {
+    if (COOKING_UNITS.includes(ingredient.unit)) return { amount: 1, unit: guessUnit(ingredient.name) };
+    return { amount: ingredient.amount, unit: ingredient.unit };
+  }
+  if (unitOf(item) !== ingredient.unit) return { amount: 0, unit: ingredient.unit };
+  return { amount: Math.max(0, Math.round((ingredient.amount - item.quantity) * 100) / 100), unit: ingredient.unit };
 }
 
 function getMissingIngredients(key) {
-  return recipes[key].ingredients.filter(ingredient => amountToBuy(ingredient) > 0);
+  return recipes[key].ingredients.filter(ingredient => amountToBuy(ingredient).amount > 0);
 }
 
 function updateRecipeCards() {
@@ -691,9 +738,9 @@ function showRecipe(key) {
 
     if (!item) {
       html += "<li class='missing-ingredient'>✕ " + ingredient.name + "<small>" + need + " · Not in your kitchen</small></li>";
-    } else if (buy > 0) {
+    } else if (buy.amount > 0) {
       html += "<li class='partial-ingredient'>! " + ingredient.name + "<small>" + need + " · You have " +
-              formatQuantity(item.quantity, unitOf(item)) + " · Buy " + formatQuantity(buy, ingredient.unit) + "</small></li>";
+              formatQuantity(item.quantity, unitOf(item)) + " · Buy " + formatQuantity(buy.amount, buy.unit) + "</small></li>";
     } else {
       html += "<li class='have-ingredient'>✓ " + ingredient.name + "<small>" + need + " · You have " +
               formatQuantity(item.quantity, unitOf(item)) + " in your " + item.location.toLowerCase() + "</small></li>";
@@ -723,7 +770,8 @@ function hideRecipe() {
 
 function addMissingToList(key) {
   getMissingIngredients(key).forEach(ingredient => {
-    addShoppingItem(ingredient.name, amountToBuy(ingredient), ingredient.unit, "Other", "Shared", "For " + recipes[key].title);
+    let buy = amountToBuy(ingredient);
+    addShoppingItem(ingredient.name, buy.amount, buy.unit, "Other", "Shared", "For " + recipes[key].title);
   });
   let button = document.getElementById("addMissingButton");
   button.outerHTML = "<div class='success-message'>✓ Added to your shopping list</div>";

@@ -409,6 +409,16 @@ function guessCategory(location) {
 const shoppingForm = document.getElementById("shoppingForm");
 const shoppingInput = document.getElementById("shoppingInput");
 const shoppingList = document.getElementById("shoppingList");
+const shoppingToggle = document.getElementById("shoppingToggle");
+
+// Show/hide the shopping "add item" form so it only takes space when needed
+function toggleShoppingForm(forceOpen) {
+  const open = typeof forceOpen === "boolean" ? forceOpen : shoppingForm.hidden;
+  shoppingForm.hidden = !open;
+  shoppingToggle.setAttribute("aria-expanded", String(open));
+  shoppingToggle.textContent = open ? "✕ Close" : "+ Add Item";
+  if (open) shoppingInput.focus();
+}
 
 function addShoppingItem(name, quantity, category, owner, note, location = categoryToLocation[category] || "Pantry") {
   let existing = shoppingItems.find(item =>

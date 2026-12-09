@@ -1,4 +1,3 @@
-
 body {
   margin: 0;
   background-color: #e8ede6;
@@ -361,8 +360,8 @@ p {
 
 .recipe-card {
   background-color: white;
-  padding: 20px;
-  margin-bottom: 15px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -391,6 +390,36 @@ p {
   font-size: 18px;
   font-weight: bold;
   margin-top: 10px;
+}
+
+/* Recipe cards: details on the left, "View Recipe" on the right
+   so the card uses its full width instead of stacking everything */
+.recipe-card > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+  align-items: center;
+}
+
+.recipe-card > div > * {
+  grid-column: 1;
+}
+
+.recipe-card .view-recipe {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  margin-top: 0;
+  white-space: nowrap;
+  background-color: #E3EDDF;
+  padding: 10px 16px;
+  border-radius: 25px;
+}
+
+.recipe-card:hover .view-recipe {
+  background-color: #4F7A55;
+  color: white;
 }
 
 .recipe-card h4 {
@@ -824,4 +853,50 @@ p {
 .tag:not(.mine):not(.shared) {
   background-color: #E3EDDF;
   color: #355C3B;
+}
+
+/* Add Item form: quantity + expiration share one row */
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.form-field.quantity-field {
+  flex: 0 0 35%;
+}
+
+/* Shopping: add form is collapsed until the user asks for it */
+.shopping-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shopping-toggle {
+  flex: none;
+  background-color: #4F7A55;
+  color: white;
+  border: 2px solid #4F7A55;
+  border-radius: 25px;
+  padding: 12px 20px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shopping-toggle[aria-expanded="true"] {
+  background-color: #E3EDDF;
+  border-color: #B9CBB3;
+  color: #355C3B;
+}
+
+#shoppingForm[hidden] {
+  display: none;
 }

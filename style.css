@@ -1,3 +1,4 @@
+
 body {
   margin: 0;
   background-color: #e8ede6;
@@ -392,8 +393,6 @@ p {
   margin-top: 10px;
 }
 
-/* Recipe cards: details on the left, "View Recipe" on the right
-   so the card uses its full width instead of stacking everything */
 .recipe-card > div {
   flex: 1;
   min-width: 0;
@@ -569,6 +568,7 @@ p {
 
 .qty-controls .food_quantity {
   min-width: 28px;
+  white-space: nowrap;
   text-align: center;
   margin: 0;
   font-size: 20px;
@@ -698,6 +698,7 @@ p {
 }
 
 .item-qty {
+  white-space: nowrap;
   font-size: 20px;
   font-weight: 700;
   color: #355C3B;
@@ -855,7 +856,6 @@ p {
   color: #355C3B;
 }
 
-/* Add Item form: quantity + expiration share one row */
 .form-row {
   display: flex;
   gap: 12px;
@@ -866,11 +866,26 @@ p {
   min-width: 0;
 }
 
-.form-field.quantity-field {
-  flex: 0 0 35%;
+.form-field.quantity-field,
+.form-field.unit-field {
+  flex: 0 0 22%;
 }
 
-/* Shopping: add form is collapsed until the user asks for it */
+#shoppingUnit {
+  width: 80px;
+  padding: 12px 6px;
+  border: 2px solid #B9C4B5;
+  border-radius: 8px;
+  background: white;
+  font-size: 18px;
+  font-family: 'Manrope', sans-serif;
+}
+
+.partial-ingredient {
+  color: #6E4A00;
+  border-left: 6px solid #C98A1B;
+}
+
 .shopping-header {
   display: flex;
   align-items: center;
@@ -899,4 +914,8 @@ p {
 
 #shoppingForm[hidden] {
   display: none;
+}
+
+#inventoryList {
+  padding-bottom: 72px;
 }

@@ -44,19 +44,29 @@ searchBar.addEventListener("input", function() {
     displayItems()
 })
 
+const UNIT_STEP = { g: 50, ml: 50 };
+
+function unitOf(item) {
+  return item.unit || "pcs";
+}
+
+function formatQuantity(amount, unit) {
+  return Math.round(amount * 100) / 100 + " " + unit;
+}
+
 const defaultInventory = [
-  { name: "Milk", quantity: 2, location: "Fridge", expiration: "2026-10-29", owner: "Shared" },
-  { name: "Eggs", quantity: 12, location: "Fridge", expiration: "2026-11-02", owner: "Mine" },
-  { name: "Cheese", quantity: 1, location: "Fridge", expiration: "2026-11-10", owner: "Shared" },
-  { name: "Butter", quantity: 2, location: "Fridge", expiration: "2026-12-01", owner: "Shared" },
-  { name: "Heavy Cream", quantity: 1, location: "Fridge", expiration: "2026-11-06", owner: "Shared" },
-  { name: "Chicken", quantity: 1, location: "Fridge", expiration: "2026-11-07", owner: "Mine" },
-  { name: "Spinach", quantity: 1, location: "Fridge", expiration: "2026-11-05", owner: "Shared" },
-  { name: "Rice", quantity: 2, location: "Pantry", expiration: "2027-02-15", owner: "Shared" },
-  { name: "Pasta", quantity: 3, location: "Pantry", expiration: "2027-03-20", owner: "Mine" },
-  { name: "Garlic", quantity: 1, location: "Pantry", expiration: "2026-11-20", owner: "Shared" },
-  { name: "Tortillas", quantity: 1, location: "Pantry", expiration: "2026-11-15", owner: "Shared" },
-  { name: "Frozen Peas", quantity: 2, location: "Freezer", expiration: "2027-01-10", owner: "Shared" }
+  { name: "Milk", quantity: 2, unit: "L", location: "Fridge", expiration: "2026-10-29", owner: "Shared" },
+  { name: "Eggs", quantity: 12, unit: "pcs", location: "Fridge", expiration: "2026-11-02", owner: "Mine" },
+  { name: "Cheese", quantity: 200, unit: "g", location: "Fridge", expiration: "2026-11-10", owner: "Shared" },
+  { name: "Butter", quantity: 250, unit: "g", location: "Fridge", expiration: "2026-12-01", owner: "Shared" },
+  { name: "Heavy Cream", quantity: 500, unit: "ml", location: "Fridge", expiration: "2026-11-06", owner: "Shared" },
+  { name: "Chicken", quantity: 1, unit: "lb", location: "Fridge", expiration: "2026-11-07", owner: "Mine" },
+  { name: "Spinach", quantity: 200, unit: "g", location: "Fridge", expiration: "2026-11-05", owner: "Shared" },
+  { name: "Rice", quantity: 2, unit: "lb", location: "Pantry", expiration: "2027-02-15", owner: "Shared" },
+  { name: "Pasta", quantity: 2, unit: "lb", location: "Pantry", expiration: "2027-03-20", owner: "Mine" },
+  { name: "Garlic", quantity: 6, unit: "pcs", location: "Pantry", expiration: "2026-11-20", owner: "Shared" },
+  { name: "Tortillas", quantity: 10, unit: "pcs", location: "Pantry", expiration: "2026-11-15", owner: "Shared" },
+  { name: "Frozen Peas", quantity: 2, unit: "pkg", location: "Freezer", expiration: "2027-01-10", owner: "Shared" }
 ];
 
 let inventory = loadSavedArray("kk_inventory", defaultInventory);
@@ -173,7 +183,7 @@ function displayItems() {
       let quantity = document.createElement("p");
 
       quantity.className = "food_quantity";
-      quantity.textContent = item.quantity;   
+      quantity.textContent = formatQuantity(item.quantity, unitOf(item));   
 
       nameRow.appendChild(name);
       nameRow.appendChild(owner);
@@ -185,6 +195,8 @@ function displayItems() {
       let controls = document.createElement("div");
       controls.className = "qty-controls";
 
+      let step = UNIT_STEP[unitOf(item)] || 1;
+
       let minus = document.createElement("button");
       minus.textContent = "−";
       minus.setAttribute("aria-label", "Use one " + item.name);
@@ -192,14 +204,15 @@ function displayItems() {
       minus.addEventListener("click", function() {
         if (item.quantity <= 0) return;
 
-        if (item.quantity === 1) {
+        if (item.quantity <= step) {
+          zeroPrevious = item.quantity;
           item.quantity = 0;
           displayItems();
           setTimeout(function() { showZeroPrompt(item); }, 400);
           return;
         }
 
-        item.quantity--;
+        item.quantity -= step;
         saveData();
         displayItems();
       });
@@ -208,7 +221,7 @@ function displayItems() {
       plus.textContent = "+";
       plus.setAttribute("aria-label", "Add one " + item.name);
       plus.addEventListener("click", function() {
-        item.quantity++;
+        item.quantity += step;
         saveData();
         displayItems();
       });
@@ -229,6 +242,7 @@ function displayItems() {
 
 // item running out logic
 let zeroItem = null;
+let zeroPrevious = 1;
 
 function showZeroPrompt(item) {
   if (item.quantity !== 0) return;
@@ -238,7 +252,7 @@ function showZeroPrompt(item) {
 }
 
 function cancelZero() {
-  zeroItem.quantity = 1;
+  zeroItem.quantity = zeroPrevious;
   closeZeroPrompt();
   displayItems();
 }
@@ -250,7 +264,7 @@ function closeZeroPrompt() {
 
 function finishZero(addToList) {
   if (addToList) {
-    addShoppingItem(zeroItem.name, 1, zeroItem.category || guessCategory(zeroItem.location), zeroItem.owner, "");
+    addShoppingItem(zeroItem.name, UNIT_STEP[unitOf(zeroItem)] ? 500 : 1, unitOf(zeroItem), zeroItem.category || guessCategory(zeroItem.location), zeroItem.owner, "");
   }
 
   inventory.splice(inventory.indexOf(zeroItem), 1);
@@ -308,6 +322,7 @@ function showForm(item) {
     document.getElementById("add_title").textContent = "Edit " + editingItem.name;
     document.getElementById("new_name").value = editingItem.name;
     document.getElementById("new_quantity").value = editingItem.quantity;
+    document.getElementById("new_unit").value = unitOf(editingItem);
     document.getElementById("new_expiration").value = editingItem.expiration;
     addTagOption(editingItem.owner);
     document.getElementById("new_owner").value = editingItem.owner;
@@ -352,6 +367,7 @@ addItem.addEventListener("submit", function(event) {
   let details = {
     name: name,
     quantity: Number(document.getElementById("new_quantity").value),
+    unit: document.getElementById("new_unit").value,
     location: currentLocation,
     expiration: document.getElementById("new_expiration").value,
     owner: document.getElementById("new_owner").value,
@@ -384,9 +400,9 @@ changeLocation("Fridge");
 // -----------------------------------
 
 const defaultShoppingItems = [
-  { name: "Apples", quantity: 6, category: "Produce", owner: "Mine", note: "Honeycrisp", checked: false },
-  { name: "Milk", quantity: 1, category: "Dairy & Eggs", owner: "Shared", note: "2%", checked: false },
-  { name: "Pasta", quantity: 2, category: "Pantry", owner: "Shared", note: "", checked: false }
+  { name: "Apples", quantity: 6, unit: "pcs", category: "Produce", owner: "Mine", note: "Honeycrisp", checked: false },
+  { name: "Milk", quantity: 1, unit: "L", category: "Dairy & Eggs", owner: "Shared", note: "2%", checked: false },
+  { name: "Pasta", quantity: 1, unit: "lb", category: "Pantry", owner: "Shared", note: "", checked: false }
 ];
 
 let shoppingItems = loadSavedArray("kk_shopping", defaultShoppingItems);
@@ -411,7 +427,6 @@ const shoppingInput = document.getElementById("shoppingInput");
 const shoppingList = document.getElementById("shoppingList");
 const shoppingToggle = document.getElementById("shoppingToggle");
 
-// Show/hide the shopping "add item" form so it only takes space when needed
 function toggleShoppingForm(forceOpen) {
   const open = typeof forceOpen === "boolean" ? forceOpen : shoppingForm.hidden;
   shoppingForm.hidden = !open;
@@ -420,17 +435,18 @@ function toggleShoppingForm(forceOpen) {
   if (open) shoppingInput.focus();
 }
 
-function addShoppingItem(name, quantity, category, owner, note, location = categoryToLocation[category] || "Pantry") {
+function addShoppingItem(name, quantity, unit, category, owner, note, location = categoryToLocation[category] || "Pantry") {
   let existing = shoppingItems.find(item =>
     item.name.toLowerCase() === name.toLowerCase() &&
     !item.checked &&
+    unitOf(item) === unit &&
     (item.location || categoryToLocation[item.category] || "Pantry") === location
   );
   if (existing) {
     existing.quantity += quantity;
     existing.location = location;
   } else {
-    shoppingItems.push({ name, quantity, category, owner, note, location, checked: false });
+    shoppingItems.push({ name, quantity, unit, category, owner, note, location, checked: false });
   }
   saveData();
   displayShoppingItems();
@@ -485,7 +501,7 @@ function displayShoppingItems() {
 
       const qty = document.createElement("span");
       qty.className = "item-qty";
-      qty.textContent = "×" + item.quantity;
+      qty.textContent = formatQuantity(item.quantity, unitOf(item));
 
       removeButton.type = "button";
       removeButton.className = "remove-button";
@@ -513,12 +529,12 @@ function putAwayItems() {
   shoppingItems.filter(item => item.checked).forEach(item => {
     let location = item.location || categoryToLocation[item.category] || "Pantry";
     let match = inventory.find(i =>
-      i.name.toLowerCase() === item.name.toLowerCase() && i.location === location
+      i.name.toLowerCase() === item.name.toLowerCase() && i.location === location && unitOf(i) === unitOf(item)
     );
     if (match) {
       match.quantity += item.quantity;
     } else {
-      inventory.push({ name: item.name, quantity: item.quantity, location: location, expiration: "", owner: item.owner, category: item.category });
+      inventory.push({ name: item.name, quantity: item.quantity, unit: unitOf(item), location: location, expiration: "", owner: item.owner, category: item.category });
     }
   });
   shoppingItems = shoppingItems.filter(item => !item.checked);
@@ -534,7 +550,8 @@ shoppingForm.addEventListener("submit", event => {
   if (!item) return;
   addShoppingItem(
     item,
-    Math.max(1, Number(document.getElementById("shoppingQty").value) || 1),
+    Number(document.getElementById("shoppingQty").value) || 1,
+    document.getElementById("shoppingUnit").value,
     document.getElementById("shoppingCategory").value,
     document.getElementById("shoppingOwner").value,
     document.getElementById("shoppingNote").value.trim(),
@@ -543,6 +560,7 @@ shoppingForm.addEventListener("submit", event => {
 
   shoppingInput.value = "";
   document.getElementById("shoppingQty").value = 1;
+  document.getElementById("shoppingUnit").value = "pcs";
   document.getElementById("shoppingNote").value = "";
   document.getElementById("shoppingLocation").value = "";
 });
@@ -553,21 +571,42 @@ const recipes = {
   alfredo: {
     title: "Alfredo Pasta", time: 30,
     dietary: ["Vegetarian"],
-    ingredients: ["Pasta", "Butter", "Heavy Cream", "Parmesan", "Garlic", "Black Pepper"],
+    ingredients: [
+      { name: "Pasta", amount: 1, unit: "lb" },
+      { name: "Butter", amount: 60, unit: "g" },
+      { name: "Heavy Cream", amount: 250, unit: "ml" },
+      { name: "Parmesan", amount: 50, unit: "g" },
+      { name: "Garlic", amount: 2, unit: "pcs" },
+      { name: "Black Pepper", amount: 1, unit: "pkg" }
+    ],
     steps: ["Boil pasta until al dente.", "Melt butter and cook garlic for 1 minute.",
             "Add cream and simmer 3–4 minutes.", "Stir in parmesan and toss with pasta."]
   },
   omelet: {
     title: "Cheese Omelet", time: 15,
     dietary: ["Vegetarian", "Gluten-Free"],
-    ingredients: ["Eggs", "Cheese", "Butter", "Milk", "Spinach"],
+    ingredients: [
+      { name: "Eggs", amount: 3, unit: "pcs" },
+      { name: "Cheese", amount: 50, unit: "g" },
+      { name: "Butter", amount: 15, unit: "g" },
+      { name: "Milk", amount: 0.1, unit: "L" },
+      { name: "Spinach", amount: 30, unit: "g" }
+    ],
     steps: ["Whisk eggs with milk.", "Melt butter in a pan.",
             "Pour in eggs, add spinach and cheese.", "Fold and cook until set."]
   },
   tacos: {
     title: "Chicken Tacos", time: 25,
     dietary: [],
-    ingredients: ["Chicken", "Tortillas", "Onion", "Salsa", "Lime", "Cilantro", "Cheese"],
+    ingredients: [
+      { name: "Chicken", amount: 1, unit: "lb" },
+      { name: "Tortillas", amount: 8, unit: "pcs" },
+      { name: "Onion", amount: 1, unit: "pcs" },
+      { name: "Salsa", amount: 1, unit: "pkg" },
+      { name: "Lime", amount: 1, unit: "pcs" },
+      { name: "Cilantro", amount: 1, unit: "pkg" },
+      { name: "Cheese", amount: 100, unit: "g" }
+    ],
     steps: ["Cook the chicken 6–7 minutes per side.", "Slice chicken and dice onion.",
             "Warm the tortillas.", "Fill with chicken, salsa, cheese, cilantro and lime."]
   }
@@ -577,8 +616,15 @@ function findInventoryItem(name) {
   return inventory.find(item => item.name.toLowerCase() === name.toLowerCase() && item.quantity > 0);
 }
 
+function amountToBuy(ingredient) {
+  let item = findInventoryItem(ingredient.name);
+  if (!item) return ingredient.amount;
+  if (unitOf(item) !== ingredient.unit) return 0;
+  return Math.max(0, Math.round((ingredient.amount - item.quantity) * 100) / 100);
+}
+
 function getMissingIngredients(key) {
-  return recipes[key].ingredients.filter(name => !findInventoryItem(name));
+  return recipes[key].ingredients.filter(ingredient => amountToBuy(ingredient) > 0);
 }
 
 function updateRecipeCards() {
@@ -638,12 +684,19 @@ function showRecipe(key) {
           (recipe.ingredients.length - missing.length) + " of " + recipe.ingredients.length + " ingredients in your kitchen</p>";
 
   html += "<h3>Ingredients</h3><ul class='ingredient-list'>";
-  recipe.ingredients.forEach(name => {
-    let item = findInventoryItem(name);
-    if (item) {
-      html += "<li class='have-ingredient'>✓ " + name + "<small>In your " + item.location.toLowerCase() + "</small></li>";
+  recipe.ingredients.forEach(ingredient => {
+    let item = findInventoryItem(ingredient.name);
+    let buy = amountToBuy(ingredient);
+    let need = "Need " + formatQuantity(ingredient.amount, ingredient.unit);
+
+    if (!item) {
+      html += "<li class='missing-ingredient'>✕ " + ingredient.name + "<small>" + need + " · Not in your kitchen</small></li>";
+    } else if (buy > 0) {
+      html += "<li class='partial-ingredient'>! " + ingredient.name + "<small>" + need + " · You have " +
+              formatQuantity(item.quantity, unitOf(item)) + " · Buy " + formatQuantity(buy, ingredient.unit) + "</small></li>";
     } else {
-      html += "<li class='missing-ingredient'>✕ " + name + "<small>Not in your kitchen</small></li>";
+      html += "<li class='have-ingredient'>✓ " + ingredient.name + "<small>" + need + " · You have " +
+              formatQuantity(item.quantity, unitOf(item)) + " in your " + item.location.toLowerCase() + "</small></li>";
     }
   });
   html += "</ul>";
@@ -669,8 +722,8 @@ function hideRecipe() {
 }
 
 function addMissingToList(key) {
-  getMissingIngredients(key).forEach(name => {
-    addShoppingItem(name, 1, "Other", "Shared", "For " + recipes[key].title);
+  getMissingIngredients(key).forEach(ingredient => {
+    addShoppingItem(ingredient.name, amountToBuy(ingredient), ingredient.unit, "Other", "Shared", "For " + recipes[key].title);
   });
   let button = document.getElementById("addMissingButton");
   button.outerHTML = "<div class='success-message'>✓ Added to your shopping list</div>";

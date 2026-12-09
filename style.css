@@ -1,3 +1,4 @@
+
 body {
   margin: 0;
   background-color: #e8ede6;
@@ -917,4 +918,131 @@ p {
 
 #inventoryList {
   padding-bottom: 72px;
+}
+
+#putaway_prompt {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(20, 30, 22, 0.45);
+  align-items: center;
+  justify-content: center;
+}
+
+.putaway_box {
+  width: 90%;
+  max-height: 85%;
+  overflow-y: auto;
+}
+
+.putaway-row {
+  border: 1px solid #E1E6DE;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.putaway-row h4 {
+  margin: 0 0 8px;
+  color: #355C3B;
+  font-size: 20px;
+}
+
+.putaway-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.putaway-fields label {
+  flex: 1 1 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #355C3B;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.putaway-fields input,
+.putaway-fields select {
+  min-width: 0;
+  padding: 10px;
+  border: 2px solid #B9C4B5;
+  border-radius: 8px;
+  background: white;
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+}
+
+.putaway-amount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: #4A544B;
+}
+
+.putaway-amount input {
+  width: 80px;
+}
+
+#undo_toast {
+  display: none;
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 112px;
+  z-index: 70;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #355C3B;
+  color: white;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 18px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+
+#undo_toast button {
+  background: none;
+  border: 2px solid white;
+  border-radius: 8px;
+  color: white;
+  padding: 6px 14px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.edit-button {
+  background: none;
+  border: none;
+  color: #4F7A55;
+  font-size: 22px;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  flex: none;
+}
+
+.clear-filters {
+  margin-top: 10px;
+  background: white;
+  border: 2px solid #B9CBB3;
+  border-radius: 25px;
+  color: #355C3B;
+  padding: 8px 16px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.empty-message .clear-filters {
+  display: block;
+  margin: 12px auto 0;
 }

@@ -81,18 +81,18 @@ function formatQuantity(amount, unit) {
 }
 
 const defaultInventory = [
-  { name: "Milk", quantity: 2, unit: "carton", location: "Fridge", expiration: "2026-10-29", owner: "Shared" },
-  { name: "Eggs", quantity: 12, unit: "egg", location: "Fridge", expiration: "2026-11-02", owner: "Mine" },
-  { name: "Cheese", quantity: 8, unit: "oz", location: "Fridge", expiration: "2026-11-10", owner: "Shared" },
-  { name: "Butter", quantity: 2, unit: "stick", location: "Fridge", expiration: "2026-12-01", owner: "Shared" },
-  { name: "Heavy Cream", quantity: 1, unit: "carton", location: "Fridge", expiration: "2026-11-06", owner: "Shared" },
-  { name: "Chicken", quantity: 1, unit: "lb", location: "Fridge", expiration: "2026-11-07", owner: "Mine" },
-  { name: "Spinach", quantity: 1, unit: "bag", location: "Fridge", expiration: "2026-11-05", owner: "Shared" },
-  { name: "Rice", quantity: 2, unit: "bag", location: "Pantry", expiration: "2027-02-15", owner: "Shared" },
-  { name: "Pasta", quantity: 3, unit: "box", location: "Pantry", expiration: "2027-03-20", owner: "Mine" },
-  { name: "Garlic", quantity: 6, unit: "clove", location: "Pantry", expiration: "2026-11-20", owner: "Shared" },
-  { name: "Tortillas", quantity: 1, unit: "pack", location: "Pantry", expiration: "2026-11-15", owner: "Shared" },
-  { name: "Frozen Peas", quantity: 2, unit: "bag", location: "Freezer", expiration: "2027-01-10", owner: "Shared" }
+  { name: "Milk", quantity: 2, unit: "carton", location: "Fridge", expiration: "2026-10-29", owner: "Shared", category: "Dairy & Eggs" },
+  { name: "Eggs", quantity: 12, unit: "egg", location: "Fridge", expiration: "2026-11-02", owner: "Mine", category: "Dairy & Eggs" },
+  { name: "Cheese", quantity: 8, unit: "oz", location: "Fridge", expiration: "2026-11-10", owner: "Shared", category: "Dairy & Eggs" },
+  { name: "Butter", quantity: 2, unit: "stick", location: "Fridge", expiration: "2026-12-01", owner: "Shared", category: "Dairy & Eggs" },
+  { name: "Heavy Cream", quantity: 1, unit: "carton", location: "Fridge", expiration: "2026-11-06", owner: "Shared", category: "Dairy & Eggs" },
+  { name: "Chicken", quantity: 1, unit: "lb", location: "Fridge", expiration: "2026-11-07", owner: "Mine", category: "Meat" },
+  { name: "Spinach", quantity: 1, unit: "bag", location: "Fridge", expiration: "2026-11-05", owner: "Shared", category: "Produce" },
+  { name: "Rice", quantity: 2, unit: "bag", location: "Pantry", expiration: "2027-02-15", owner: "Shared", category: "Pantry" },
+  { name: "Pasta", quantity: 3, unit: "box", location: "Pantry", expiration: "2027-03-20", owner: "Mine", category: "Pantry" },
+  { name: "Garlic", quantity: 6, unit: "clove", location: "Pantry", expiration: "2026-11-20", owner: "Shared", category: "Produce" },
+  { name: "Tortillas", quantity: 1, unit: "pack", location: "Pantry", expiration: "2026-11-15", owner: "Shared", category: "Pantry" },
+  { name: "Frozen Peas", quantity: 2, unit: "bag", location: "Freezer", expiration: "2027-01-10", owner: "Shared", category: "Frozen" }
 ];
 
 let inventory = loadSavedArray("kk_inventory", defaultInventory);
@@ -123,6 +123,51 @@ function saveData() {
 }
 
 let currentLocation = "Fridge";
+
+let undoAction = null;
+let undoTimer = null;
+
+function showUndo(message, action) {
+  undoAction = action;
+  document.getElementById("undo_message").textContent = message;
+  document.getElementById("undo_toast").style.display = "flex";
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, 6000);
+}
+
+function hideUndo() {
+  document.getElementById("undo_toast").style.display = "none";
+  undoAction = null;
+}
+
+function undoLast() {
+  if (undoAction) undoAction();
+  hideUndo();
+}
+
+function findDuplicate(name, location, unit) {
+  return inventory.find(item =>
+    item.name.toLowerCase() === name.toLowerCase() &&
+    item.location === location &&
+    (!unit || unitOf(item) === unit)
+  );
+}
+
+function addToInventory(details) {
+  let match = inventory.find(item =>
+    item.name.toLowerCase() === details.name.toLowerCase() &&
+    item.location === details.location &&
+    unitOf(item) === details.unit &&
+    (!details.expiration || !item.expiration || item.expiration === details.expiration)
+  );
+  if (!match) {
+    inventory.push(details);
+    return;
+  }
+  match.quantity = Math.round((match.quantity + details.quantity) * 100) / 100;
+  if (!match.expiration) match.expiration = details.expiration;
+  if (!match.category) match.category = details.category;
+}
 
 let editingItem = null;
 
@@ -289,14 +334,27 @@ function closeZeroPrompt() {
 }
 
 function finishZero(addToList) {
+  let item = zeroItem;
+  let index = inventory.indexOf(item);
+  let previous = zeroPrevious;
+
   if (addToList) {
-    addShoppingItem(zeroItem.name, UNIT_STEP[unitOf(zeroItem)] ? 500 : 1, unitOf(zeroItem), zeroItem.category || guessCategory(zeroItem.location), zeroItem.owner, "");
+    addShoppingItem(item.name, UNIT_STEP[unitOf(item)] ? 500 : 1, unitOf(item), item.category || guessCategory(item.location), item.owner, "", item.location);
   }
 
-  inventory.splice(inventory.indexOf(zeroItem), 1);
+  inventory.splice(index, 1);
   closeZeroPrompt();
   saveData();
   displayItems();
+
+  if (!addToList) {
+    showUndo(item.name + " removed", function() {
+      item.quantity = previous;
+      inventory.splice(index, 0, item);
+      saveData();
+      displayItems();
+    });
+  }
 }
 
 const addItem = document.getElementById("add_item");
@@ -372,8 +430,8 @@ function showForm(item) {
       "Add to " + currentLocation;
     document.getElementById("add_submit").textContent = "Add";
     document.getElementById("delete_item").style.display = "none";
+    document.getElementById("new_category").value = guessCategory(currentLocation);
   }
-  document.getElementById("new_category").value = guessCategory(currentLocation);
   tagFields.style.display = "none";
   tagInput.value = "";
   addItem.style.display = "block";
@@ -414,7 +472,18 @@ addItem.addEventListener("submit", function(event) {
     details.location = editingItem.location;
     Object.assign(editingItem, details);  
   } else {
-    inventory.push(details);
+    let duplicate = findDuplicate(name, details.location);
+    let where = " is already in your " + details.location + " (" + (duplicate ? formatQuantity(duplicate.quantity, unitOf(duplicate)) : "") + ").";
+
+    if (!duplicate) {
+      inventory.push(details);
+    } else if (unitOf(duplicate) === details.unit && confirm(duplicate.name + where + " Add to it instead of creating a duplicate?")) {
+      addToInventory(details);
+    } else if (confirm(duplicate.name + where + " Add this as a separate item?")) {
+      inventory.push(details);
+    } else {
+      return;
+    }
   }
 
   searchBar.value = "";
@@ -424,10 +493,17 @@ addItem.addEventListener("submit", function(event) {
 });
 
 function deleteEditingItem() {
-  inventory.splice(inventory.indexOf(editingItem), 1);
+  let item = editingItem;
+  let index = inventory.indexOf(item);
+  inventory.splice(index, 1);
   saveData();
   hideForm();
   displayItems();
+  showUndo(item.name + " removed", function() {
+    inventory.splice(index, 0, item);
+    saveData();
+    displayItems();
+  });
 }
 changeLocation("Fridge");
 
@@ -470,8 +546,46 @@ shoppingInput.addEventListener("input", () => {
 });
 const shoppingToggle = document.getElementById("shoppingToggle");
 
+let editingShoppingItem = null;
+
+document.getElementById("shoppingCategory").addEventListener("change", event => {
+  const location = document.getElementById("shoppingLocation");
+  if (!location.value) location.value = categoryToLocation[event.target.value] || "Pantry";
+});
+
+function resetShoppingForm() {
+  editingShoppingItem = null;
+  shoppingInput.value = "";
+  document.getElementById("shoppingQty").value = 1;
+  shoppingUnit.value = "pcs";
+  shoppingUnitChosen = false;
+  document.getElementById("shoppingNote").value = "";
+  document.getElementById("shoppingLocation").value = "";
+  document.getElementById("shoppingSubmit").textContent = "Add";
+}
+
+function editShoppingItem(item) {
+  resetShoppingForm();
+  editingShoppingItem = item;
+  shoppingInput.value = item.name;
+  document.getElementById("shoppingQty").value = item.quantity;
+  shoppingUnit.value = unitOf(item);
+  shoppingUnitChosen = true;
+  document.getElementById("shoppingCategory").value = item.category;
+  document.getElementById("shoppingLocation").value = item.location || categoryToLocation[item.category] || "Pantry";
+  const owner = document.getElementById("shoppingOwner");
+  if (!Array.from(owner.options).some(option => option.value === item.owner)) {
+    owner.add(new Option(item.owner, item.owner));
+  }
+  owner.value = item.owner;
+  document.getElementById("shoppingNote").value = item.note || "";
+  document.getElementById("shoppingSubmit").textContent = "Save";
+  toggleShoppingForm(true);
+}
+
 function toggleShoppingForm(forceOpen) {
   const open = typeof forceOpen === "boolean" ? forceOpen : shoppingForm.hidden;
+  if (!open) resetShoppingForm();
   shoppingForm.hidden = !open;
   shoppingToggle.setAttribute("aria-expanded", String(open));
   shoppingToggle.textContent = open ? "✕ Close" : "+ Add Item";
@@ -518,6 +632,7 @@ function displayShoppingItems() {
       const checkbox = document.createElement("input");
       const label = document.createElement("label");
       const removeButton = document.createElement("button");
+      const editButton = document.createElement("button");
 
       listItem.className = "shopping-item" + (item.checked ? " checked" : "");
 
@@ -554,9 +669,20 @@ function displayShoppingItems() {
         shoppingItems.splice(index, 1);
         saveData();
         displayShoppingItems();
+        showUndo(item.name + " removed from list", () => {
+          shoppingItems.splice(index, 0, item);
+          saveData();
+          displayShoppingItems();
+        });
       });
 
-      listItem.append(checkbox, text, qty, removeButton);
+      editButton.type = "button";
+      editButton.className = "edit-button";
+      editButton.textContent = "✎";
+      editButton.setAttribute("aria-label", "Edit " + item.name);
+      editButton.addEventListener("click", () => editShoppingItem(item));
+
+      listItem.append(checkbox, text, qty, editButton, removeButton);
       shoppingList.appendChild(listItem);
     });
   });
@@ -568,19 +694,90 @@ function displayShoppingItems() {
   document.getElementById("putAwayButton").style.display = checked ? "block" : "none";
 }
 
+let putAwayRows = [];
+
 function putAwayItems() {
+  const rows = document.getElementById("putawayRows");
+  rows.replaceChildren();
+  putAwayRows = [];
+
   shoppingItems.filter(item => item.checked).forEach(item => {
-    let location = item.location || categoryToLocation[item.category] || "Pantry";
-    let match = inventory.find(i =>
-      i.name.toLowerCase() === item.name.toLowerCase() && i.location === location && unitOf(i) === unitOf(item)
-    );
-    if (match) {
-      match.quantity += item.quantity;
+    const row = document.createElement("div");
+    row.className = "putaway-row";
+
+    const title = document.createElement("h4");
+    title.textContent = item.name;
+
+    const fields = document.createElement("div");
+    fields.className = "putaway-fields";
+
+    const amountLabel = document.createElement("label");
+    amountLabel.append("Bought");
+    const amountWrap = document.createElement("span");
+    amountWrap.className = "putaway-amount";
+    const amount = document.createElement("input");
+    amount.type = "number";
+    amount.min = "0";
+    amount.max = item.quantity;
+    amount.step = "any";
+    amount.value = item.quantity;
+    amountWrap.append(amount, "of " + formatQuantity(item.quantity, unitOf(item)));
+    amountLabel.append(amountWrap);
+
+    const locationLabel = document.createElement("label");
+    locationLabel.append("Store in");
+    const location = document.createElement("select");
+    ["Fridge", "Pantry", "Freezer"].forEach(place => location.add(new Option(place, place)));
+    location.value = item.location || categoryToLocation[item.category] || "Pantry";
+    locationLabel.append(location);
+
+    const expirationLabel = document.createElement("label");
+    expirationLabel.append("Expires");
+    const expiration = document.createElement("input");
+    expiration.type = "date";
+    expirationLabel.append(expiration);
+
+    fields.append(amountLabel, locationLabel, expirationLabel);
+    row.append(title, fields);
+    rows.appendChild(row);
+    putAwayRows.push({ item, amount, location, expiration });
+  });
+
+  document.getElementById("putaway_prompt").style.display = "flex";
+}
+
+function closePutAway() {
+  document.getElementById("putaway_prompt").style.display = "none";
+  putAwayRows = [];
+}
+
+function confirmPutAway() {
+  putAwayRows.forEach(row => {
+    const item = row.item;
+    const quantity = Math.min(Math.max(Number(row.amount.value) || 0, 0), item.quantity);
+
+    if (quantity > 0) {
+      addToInventory({
+        name: item.name,
+        quantity: quantity,
+        unit: unitOf(item),
+        location: row.location.value,
+        expiration: row.expiration.value,
+        owner: item.owner,
+        category: item.category
+      });
+    }
+
+    const remaining = Math.round((item.quantity - quantity) * 100) / 100;
+    if (remaining > 0) {
+      item.quantity = remaining;
+      item.checked = false;
     } else {
-      inventory.push({ name: item.name, quantity: item.quantity, unit: unitOf(item), location: location, expiration: "", owner: item.owner, category: item.category });
+      shoppingItems.splice(shoppingItems.indexOf(item), 1);
     }
   });
-  shoppingItems = shoppingItems.filter(item => !item.checked);
+
+  closePutAway();
   saveData();
   displayShoppingItems();
   displayItems();
@@ -591,6 +788,23 @@ shoppingForm.addEventListener("submit", event => {
 
   const item = shoppingInput.value.trim();
   if (!item) return;
+
+  if (editingShoppingItem) {
+    Object.assign(editingShoppingItem, {
+      name: item,
+      quantity: Number(document.getElementById("shoppingQty").value) || 1,
+      unit: shoppingUnit.value,
+      category: document.getElementById("shoppingCategory").value,
+      owner: document.getElementById("shoppingOwner").value,
+      note: document.getElementById("shoppingNote").value.trim(),
+      location: document.getElementById("shoppingLocation").value
+    });
+    saveData();
+    displayShoppingItems();
+    toggleShoppingForm(false);
+    return;
+  }
+
   addShoppingItem(
     item,
     Number(document.getElementById("shoppingQty").value) || 1,
@@ -601,12 +815,7 @@ shoppingForm.addEventListener("submit", event => {
     document.getElementById("shoppingLocation").value
   );
 
-  shoppingInput.value = "";
-  document.getElementById("shoppingQty").value = 1;
-  shoppingUnit.value = "pcs";
-  shoppingUnitChosen = false;
-  document.getElementById("shoppingNote").value = "";
-  document.getElementById("shoppingLocation").value = "";
+  resetShoppingForm();
 });
 
 displayShoppingItems();
@@ -719,6 +928,15 @@ function searchRecipes() {
 
   document.getElementById("noRecipesMessage").style.display =
     visible === 0 ? "block" : "none";
+
+  document.getElementById("clearRecipeFilters").hidden = !search && filter === "All";
+}
+
+function clearRecipeFilters() {
+  document.getElementById("recipeSearch").value = "";
+  document.getElementById("dietaryFilter").value = "All";
+  searchRecipes();
+  document.getElementById("recipeSearch").focus();
 }
 
 function showRecipe(key) {
@@ -771,7 +989,10 @@ function hideRecipe() {
 function addMissingToList(key) {
   getMissingIngredients(key).forEach(ingredient => {
     let buy = amountToBuy(ingredient);
-    addShoppingItem(ingredient.name, buy.amount, buy.unit, "Other", "Shared", "For " + recipes[key].title);
+    let item = inventory.find(i => i.name.toLowerCase() === ingredient.name.toLowerCase());
+    addShoppingItem(ingredient.name, buy.amount, buy.unit,
+      item ? item.category || guessCategory(item.location) : "Other", "Shared",
+      "For " + recipes[key].title, item ? item.location : undefined);
   });
   let button = document.getElementById("addMissingButton");
   button.outerHTML = "<div class='success-message'>✓ Added to your shopping list</div>";
@@ -850,7 +1071,12 @@ function loadShoppingTemplate() {
 
   if (!template) return;
 
-  
+  if (shoppingItems.length > 0 &&
+      !confirm("Replace your current list (" + shoppingItems.length + " items) with \"" + template.name + "\"?")) {
+    return;
+  }
+
+  const previous = shoppingItems;
   shoppingItems = template.items.map(item => ({
     ...item,
     checked: false
@@ -858,6 +1084,11 @@ function loadShoppingTemplate() {
 
   saveData();
   displayShoppingItems();
+  showUndo("Loaded " + template.name, () => {
+    shoppingItems = previous;
+    saveData();
+    displayShoppingItems();
+  });
 }
 
 function deleteShoppingTemplate() {
